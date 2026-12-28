@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#edf4f0">
+  <title>FinTrack · Simple expense tracker</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ 'signed-in' if g.user else 'signed-out' }}">
+<header><a class="brand" href="{{ url_for('dashboard') }}">fintrack<span>.</span></a>
+{% if g.user %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="quiet">Sign out</button></form>{% endif %}</header>
+{% if g.user %}<nav aria-label="Main navigation">
+{% for endpoint,label,path in [('dashboard','Overview','M3 10 12 3l9 7v11h-6v-7H9v7H3Z'),('transactions','Activity','M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'),('shortcuts','Shortcuts','m13 2-9 12h7l-1 8 10-12h-7Z'),('budget','Budget','M3 5h17v15H3ZM3 5V3h15v2M16 11h5v5h-5Z'),('imports','Statements','M6 3h9l4 4v14H6ZM14 3v5h5M9 12h7M9 16h7'),('savings','Savings','M12 3c-5 0-9 4-9 9s4 9 9 9 9-4 9-9-4-9-9-9ZM15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v12')] %}
+<a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == 'imports' and request.endpoint == 'statement') %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ path }}"/></svg><span>{{ label }}</span></a>
+{% endfor %}</nav>{% endif %}
+<main>
+{% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer>FinTrack · A little clarity, every day.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,75 @@
+{% extends 'layout.html' %}
+{% from 'ledger.html' import entries %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro amount_input() %}<label>Amount (₹)<input name="amount" type="number" min="0.01" max="100000000" step="0.01" required></label>{% endmacro %}
+{% block content %}
+{% if page == 'auth' %}
+<section class="card auth"><p class="eyebrow">YOUR EVERYDAY FINANCES</p><h1>{{ 'Create an account' if register else 'Welcome back' }}</h1><p class="muted">A simple place for your spending, budget and savings.</p>
+<form method="post">{{ token() }}
+{% if register %}<label>Name<input name="name" maxlength="80" autocomplete="name" required></label>{% endif %}
+<label>Email<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+<label>Password<input type="password" name="password" minlength="{{ 8 if register else 1 }}" maxlength="128" autocomplete="{{ 'new-password' if register else 'current-password' }}" required></label>
+<button>{{ 'Create account' if register else 'Sign in' }}</button></form>
+<p><a href="{{ '/login' if register else '/register' }}">{{ 'Already registered? Sign in' if register else 'New here? Create an account' }}</a></p></section>
+{% elif page == 'error' %}<section class="card"><h1>Something needs checking</h1><p>{{ message }}</p><a href="{{ url_for('dashboard') }}">Back to overview</a></section>
+{% else %}
+<div class="heading"><div><p class="eyebrow">KEEP IT SIMPLE</p><h1>{{ {'dashboard':'Your overview','transactions':'Activity','budget':'Monthly budget','imports':'Statement imports','statement':'Check your statement','savings':'Your savings','shortcuts':'Quick shortcuts'}[page] }}</h1></div>
+{% if month is defined %}<form method="get" class="month-picker"><label>View month<input type="month" name="month" value="{{ month }}" required></label><button>View</button></form>{% endif %}</div>
+
+{% if page == 'dashboard' %}
+<section class="dashboard-welcome"><div><p class="eyebrow">A LITTLE CLARITY, EVERY DAY</p><h2>Hello, {{ g.user.name }}.</h2><p class="muted">Your spending, budget and small daily habits in one place.</p></div><a class="button" href="{{ url_for('transactions') }}#add-transaction">＋ Add transaction</a></section>
+<div class="summary">
+<section class="card"><small>Monthly budget</small><h2>{{ budget.amount|money if budget else 'Not set' }}</h2><a href="{{ url_for('budget',month=month) }}">Set budget</a></section>
+<section class="card"><small>Counted spending</small><h2>{{ spent|money }}</h2><a href="{{ url_for('transactions',month=month) }}">View activity</a></section>
+<section class="card"><small>Budget remaining</small><h2>{{ (budget.amount-spent)|money if budget else '—' }}</h2><a href="{{ url_for('imports') }}">Import statement</a></section>
+</div>
+{% if latest %}<p class="notice">You saved {{ latest.amount|money }} in {{ latest.auto_month }} from your remaining budget. <a href="{{ url_for('savings') }}">View savings</a></p>{% endif %}
+<section class="card"><div class="heading"><h2>Quick add</h2><a href="{{ url_for('shortcuts') }}">Manage shortcuts</a></div><p class="muted">Tap once to record an expense for today.</p><div class="shortcut-grid">{% for row in shortcuts %}<form method="post" action="{{ url_for('use_shortcut',shortcut_id=row.id) }}">{{ token() }}<button class="shortcut-button"><span>＋ {{ row.name }}</span><strong>{{ row.amount|money }}</strong></button></form>{% else %}<p class="muted">Save common expenses such as tea, lunch or bus fare. <a href="{{ url_for('shortcuts') }}">Create a shortcut</a></p>{% endfor %}</div></section>
+<p class="muted">Both charts show counted expenses only. Reference-only statements and income are excluded.</p>
+<div class="grid"><section class="card"><h2>Spending by category</h2><div class="chart"><canvas id="pie-chart" role="img" aria-label="Category spending pie chart"></canvas></div>
+{% for label in chart.categories %}<p class="chart-key">{{ label }} <strong>{{ chart.amounts[loop.index0]|money }}</strong></p>{% else %}<p class="muted">Add expenses to see the chart.</p>{% endfor %}</section>
+<section class="card"><h2>Daily spending</h2><div class="chart"><canvas id="line-chart" role="img" aria-label="Daily spending line chart"></canvas></div><details><summary>View daily amounts</summary>{% for value in chart.daily %}{% if value is not none %}<p class="chart-key">{{ month }}-{{ '%02d'|format(loop.index) }} <strong>{{ value|money }}</strong></p>{% endif %}{% endfor %}</details></section></div>
+<section class="card"><div class="heading"><h2>Recent activity</h2><a href="{{ url_for('transactions',month=month) }}">View all</a></div>{{ entries(rows) }}</section>
+
+{% elif page == 'transactions' %}
+<section class="card"><h2>Expenditure · {{ month }}</h2><p>Manually maintained: <strong>{{ totals.manual|money }}</strong><br>According to statement (counted): <strong>{{ totals.statement|money }}</strong><br>Total counted spending: <strong>{{ (totals.manual+totals.statement)|money }}</strong></p>{% if reference %}<p class="muted">Reference-only statements: {{ reference|money }} — excluded from the total above.</p>{% endif %}</section>
+<details class="card" id="add-transaction" open><summary>Add a manual transaction</summary><form method="post">{{ token() }}
+<div class="grid">{{ amount_input() }}<label>Date<input type="date" name="date" value="{{ today }}" max="{{ today }}" required></label>
+<label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+<label>Category<select name="category">{% for category in categories %}<option>{{ category }}</option>{% endfor %}</select></label></div>
+<label>Note (optional)<input name="description" maxlength="160"></label><button>Add transaction</button></form></details>
+<section class="card"><h2>Transactions · {{ month }}</h2><p class="muted">Manual entries and statement entries are labelled below. To remove imported entries, delete their whole statement.</p>{{ entries(rows,month,true) }}</section>
+
+{% elif page == 'shortcuts' %}
+<div class="grid"><section class="card"><h2>Create a shortcut</h2><p class="muted">Save a common expense once, then record it with one tap on Overview.</p><form method="post">{{ token() }}<label>Name<input name="name" maxlength="40" placeholder="For example, morning tea" required></label>{{ amount_input() }}<label>Category<select name="category">{% for category in categories %}<option>{{ category }}</option>{% endfor %}</select></label><button>Create shortcut</button></form></section>
+<section class="card"><h2>Your shortcuts</h2>{% for row in shortcuts %}<article class="entry"><div><strong>{{ row.name }} · {{ row.amount|money }}</strong><small>{{ row.category }}</small><form method="post" action="{{ url_for('delete_shortcut',shortcut_id=row.id) }}">{{ token() }}<button class="quiet danger">Remove shortcut</button></form></div><form method="post" action="{{ url_for('use_shortcut',shortcut_id=row.id) }}">{{ token() }}<button>Add expense</button></form></article>{% else %}<p class="muted">No shortcuts yet.</p>{% endfor %}<p class="muted">Each tap creates a manual expense dated today. To undo an accidental tap, delete the transaction in Activity. Removing a shortcut keeps its earlier expenses.</p></section></div>
+
+{% elif page == 'budget' %}
+<section class="card narrow"><p class="muted">Set one amount for this month. Expenses reduce the remaining balance; income does not increase the budget automatically.</p>
+<form method="post">{{ token() }}<input type="hidden" name="month" value="{{ month }}">
+<label>Monthly budget (₹)<input type="number" name="amount" min="0.01" max="100000000" step="0.01" value="{{ '%.2f'|format(budget.amount/100) if budget else '' }}" required></label><button>Save budget</button></form>
+<p>Spent: <strong>{{ spent|money }}</strong></p>{% if budget %}<p>Remaining: <strong>{{ (budget.amount-spent)|money }}</strong></p>{% endif %}
+<p class="muted">When you open the app in a new month, the previous month's positive balance goes to savings. The last budget amount is copied to the new month. Editing older expenses or budgets updates that month's savings.</p></section>
+
+{% elif page == 'imports' %}
+<section class="card"><h2>Upload a statement</h2><p class="muted">Upload → check extracted expenses and total → save. Column names and layouts are detected automatically. PDFs can contain tables or aligned, selectable text.</p>
+<form method="post" enctype="multipart/form-data">{{ token() }}<label>CSV or text-based PDF (up to 2 MB)<input name="statement" type="file" accept=".csv,.pdf" required></label><label class="check"><input type="checkbox" name="expense_only" value="yes"> All listed amounts are expenses</label><small>Use this only for expense-only lists without debit/credit labels. Leave it unchecked for mixed bank statements. Explicit credits are always excluded.</small><button>Extract expenses</button></form>
+<p><a href="{{ url_for('static',filename='sample-statement.csv') }}" download>Download sample CSV</a></p><p class="muted">No fixed template is required. Common date, narration, paid-out/paid-in and amount headings are recognised, even after introductory rows. Review every extracted amount before saving. Scanned images and password-protected PDFs need a digital/unlocked export.</p></section>
+<section class="card"><h2>Your statements</h2>{% for row in statements %}<article class="entry"><div><a href="{{ url_for('statement',entry_id=row.id) }}">{{ row.filename }}</a><small>{{ row.status }} · {{ 'Counts against budget' if row.counts_budget else 'Not counted against budget' }}</small></div><strong>{{ row.total|money }}</strong></article>{% else %}<p class="muted">No statements uploaded yet.</p>{% endfor %}</section>
+
+{% elif page == 'statement' %}
+<section class="card"><p class="muted">{{ statement.filename }} · {{ statement.status }}</p><h2>Total spent: {{ statement.total|money }}</h2><p>{{ rows|length }} expense rows extracted. Credits are excluded.</p>
+{% if statement.status == 'draft' %}<form method="post">{{ token() }}<label class="check"><input type="checkbox" name="counts_budget" value="yes"> Reduce my budget by these expenses</label>
+<p class="muted">Leave this unchecked if these expenses are already recorded manually. Then this statement is kept for reference and excluded from budget totals and charts. There is no automatic matching of overlapping statements or manual entries. Review the list before saving.</p><button>Save statement</button></form>
+{% else %}<p class="notice">{{ 'These expenses count against the budget in each transaction’s month.' if statement.counts_budget else 'Reference only. These entries do not affect budget totals or charts.' }}</p>{% endif %}
+<details><summary>Remove this statement</summary><p>This also removes all its imported transactions. Manual entries stay.</p><form method="post" action="{{ url_for('delete_statement',entry_id=statement.id) }}">{{ token() }}<button class="danger">Delete statement and imported entries</button></form></details></section>
+<section class="card"><h2>Extracted expenses</h2>{% for row in rows %}<article class="entry"><div><strong>{{ row.description }}</strong><small>{{ row.date }} · According to statement</small></div><strong>{{ row.amount|money }}</strong></article>{% endfor %}</section>
+
+{% elif page == 'savings' %}
+<div class="grid"><section class="card"><small>Total savings</small><h2>{{ balance|money }}</h2><p class="muted">Add or deduct money with a note. These are records only; no bank transfer is made.</p>{% if balance < 0 %}<p class="notice">Older expenses or budgets changed. Check your savings balance.</p>{% endif %}
+<form method="post">{{ token() }}<label>Action<select name="kind"><option value="add">Add</option><option value="deduct">Deduct</option></select></label>{{ amount_input() }}<label>Note (optional)<input name="note" maxlength="160"></label><button>Save entry</button></form></section>
+<section class="card"><h2>Savings history</h2><p class="muted">Month-end entries are automatic. Do not add the same remaining budget manually.</p>{% for row in rows %}<article class="entry"><div><strong>{{ row.note or 'Manual savings entry' }}</strong><small>{{ row.date }} · {{ 'Automatic · '+row.auto_month if row.auto_month else 'Manual' }}</small></div><strong>{{ row.amount|money }}</strong></article>{% else %}<p class="muted">No savings entries yet.</p>{% endfor %}</section></div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if page == 'dashboard' %}<script id="chart-data" type="application/json">{{ chart|tojson }}</script><script src="{{ url_for('static',filename='vendor/chart.umd.min.js') }}"></script><script src="{{ url_for('static',filename='charts.js') }}"></script>{% endif %}{% endblock %}

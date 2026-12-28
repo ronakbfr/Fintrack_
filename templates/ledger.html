@@ -1,0 +1,16 @@
+{% macro entries(rows, month='', remove=false) %}
+<div class="entries">
+{% for row in rows %}
+<article class="entry">
+  <div><strong>{{ row.description or row.category }}</strong>
+    <small>{{ row.date }} · {{ row.category }} · {{ row.type }}</small>
+    <span class="tag">{{ 'According to statement' if row.source == 'statement' else 'Manually maintained' }}</span>
+    {% if row.source == 'statement' and not row.counts_budget %}<small>Reference only · excluded from budget and charts</small>{% endif %}
+  </div>
+  <div class="entry-amount"><strong>{{ '+' if row.type == 'income' else '−' }}{{ row.amount|money }}</strong>
+  {% if remove and row.source == 'manual' %}<form method="post" action="{{ url_for('delete_transaction',entry_id=row.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="month" value="{{ month }}"><button class="quiet danger">Delete</button></form>{% endif %}
+  {% if row.source == 'statement' %}<a href="{{ url_for('statement',entry_id=row.statement_id) }}">Statement</a>{% endif %}</div>
+</article>
+{% else %}<p class="muted">No transactions for this month.</p>{% endfor %}
+</div>
+{% endmacro %}
