@@ -1,8 +1,0 @@
-{
-  "enabled": false,
-  "host": "127.0.0.1",
-  "port": 3306,
-  "database": "Personal Expense Tracker",
-  "user": "root",
-  "password": "PUT_YOUR_MYSQL_PASSWORD_HERE"
-}

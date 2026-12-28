@@ -8,7 +8,12 @@ instance/
 .venv-before-setup*/
 .pytest_cache/
 tmp/
-output/*.zip
+output/
+tests/
+README.md
+mysql.example.json
+Open MySQL UI.bat
+static/sample-statement.csv
 *.log
 *.db
 *.sqlite

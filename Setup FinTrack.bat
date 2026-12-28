@@ -23,6 +23,5 @@ if errorlevel 1 (
 )
 echo.
 echo Setup complete. Double-click "Run FinTrack.bat" to start the project.
-echo Double-click "Open MySQL UI.bat" to view the database.
 pause
 endlocal

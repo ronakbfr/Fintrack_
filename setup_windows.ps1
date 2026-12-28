@@ -295,7 +295,7 @@ try {
     }
     Write-Host ''
     Write-Host 'FinTrack and MySQL are ready! Use Run FinTrack.bat.' -ForegroundColor Green
-    if (-not $WorkbenchIssue) { Write-Host 'The database viewer is ready: Open MySQL UI.bat.' }
+    if (-not $WorkbenchIssue) { Write-Host 'MySQL Workbench is available from Windows or the instance\workbench folder.' }
     Write-Host 'Database password: stored privately in instance/mysql.json (not printed).'
     if ($WorkbenchIssue) { exit 2 }
 } catch {
