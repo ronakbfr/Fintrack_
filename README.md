@@ -120,6 +120,6 @@ Removed: receipt scanning/input, line-item categories, recurring bills, goals, c
 
 Tests create a random temporary MySQL database, run checks and drop that temporary database. They do not clear the project database. The configured database user needs permission to create/drop a test database.
 
-Pre-change code and SQL backups are in `instance/backups/`. The earlier files in `docs/presentation/` describe the older full-feature version; their screenshots and line references are **outdated**. Use this README for the simplified version.
+Private recovery copies are in `instance/backups/`. Unused SQLite copies are archived in `legacy-sqlite-files.zip`; current PDF generation sources/screenshots are archived in `current-documentation-source.zip`. These archives are not used by the running app and are excluded from GitHub. Obsolete documentation, temporary test/browser files and downloaded installer caches have been removed.
 
 The updated 24-page presentation guide is `output/pdf/FinTrack-Simplified-Project-Guide.pdf`. It explains every current feature, statement extraction/analysis, frontend-to-backend requests, MySQL connections, authentication, screenshots, numbered code excerpts and presentation questions. Its line references match the 18 December 2026 source snapshot.

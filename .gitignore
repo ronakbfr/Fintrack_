@@ -8,7 +8,6 @@ instance/
 .venv-before-setup*/
 .pytest_cache/
 tmp/
-docs/
 output/*.zip
 *.log
 *.db
